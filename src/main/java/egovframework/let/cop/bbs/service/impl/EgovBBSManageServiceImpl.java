@@ -46,6 +46,7 @@ import lombok.RequiredArgsConstructor;
  *  2009.03.19  이삼섭          최초 생성
  *  2011.08.31  JJY            경량환경 템플릿 커스터마이징버전 생성
  *  2025.06.16  김재섭(nirsa)   서비스 로직 이동 및 생성자 주입 방식 변경
+ *  2026.08.27  content_j      유효게시판 만료 판정 시 시작일/종료일 중 하나만 있어도 예외 발생하던 버그 수정
  *
  *  </pre>
  */
@@ -171,12 +172,17 @@ public class EgovBBSManageServiceImpl extends EgovAbstractServiceImpl implements
 			while (iter.hasNext()) {
 				vo = iter.next();
 
-				if (!"".equals(vo.getNtceBgnde()) || !"".equals(vo.getNtceEndde())) {
-					if (EgovDateUtil.getDaysDiff(today, vo.getNtceBgnde()) > 0
-						|| EgovDateUtil.getDaysDiff(today, vo.getNtceEndde()) < 0) {
-						// 시작일이 오늘날짜보다 크거나, 종료일이 오늘 날짜보다 작은 경우
-						vo.setIsExpired("Y");
-					}
+				boolean isExpired = false;
+				if (!"".equals(vo.getNtceBgnde()) && EgovDateUtil.getDaysDiff(today, vo.getNtceBgnde()) > 0) {
+					// 시작일이 오늘날짜보다 큰 경우
+					isExpired = true;
+				}
+				if (!"".equals(vo.getNtceEndde()) && EgovDateUtil.getDaysDiff(today, vo.getNtceEndde()) < 0) {
+					// 종료일이 오늘 날짜보다 작은 경우
+					isExpired = true;
+				}
+				if (isExpired) {
+					vo.setIsExpired("Y");
 				}
 				result.add(vo);
 			}
